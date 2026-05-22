@@ -4,9 +4,18 @@ use std::mem::{size_of, zeroed};
 
 pub fn set_thread_affinity(core_ids: &[usize]) -> Result<()> {
     let mut set: cpu_set_t = unsafe { zeroed() };
-    unsafe {
-        for core_id in core_ids {
-            CPU_SET(*core_id, &mut set);
+
+    for &core_id in core_ids {
+        if core_id >= CPU_SETSIZE as usize {
+            return Err(From::from(format!(
+                "invalid core id {}: must be less than CPU_SETSIZE ({})",
+                core_id,
+                CPU_SETSIZE
+            )));
+        }
+
+        unsafe {
+            CPU_SET(core_id, &mut set);
         }
     }
 
